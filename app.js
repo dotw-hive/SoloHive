@@ -769,6 +769,35 @@ async function initPost() {
     ]);
 
     if (loading) loading.style.display = "none";
+
+    // ── Post access restriction ───────────────────────────────────────────────
+    // Prevents parameter tampering where an attacker crafts a URL pointing to
+    // your domain but displaying someone else's Hive content (phishing risk).
+    const restrictMode = BLOG_CONFIG.restrictPostsTo ||
+      (isCommunityMode() ? "community" : "owner");
+
+    if (restrictMode === "owner" && post.author !== BLOG_CONFIG.hiveUsername) {
+      content.innerHTML = `<p class="error-state">This post is not available on this blog.</p>`;
+      return;
+    }
+
+    if (restrictMode === "community" && isCommunityMode()) {
+      let inCommunity = false;
+      try {
+        const meta = JSON.parse(post.json_metadata);
+        // Check json_metadata.community first, fall back to post.category
+        // (some apps don't set json_metadata.community but Hive always sets category)
+        inCommunity = meta.community === BLOG_CONFIG.hiveCommunity.trim()
+          || post.category === BLOG_CONFIG.hiveCommunity.trim();
+      } catch (_) {
+        inCommunity = post.category === BLOG_CONFIG.hiveCommunity.trim();
+      }
+      if (!inCommunity) {
+        content.innerHTML = `<p class="error-state">This post is not available on this blog.</p>`;
+        return;
+      }
+    }
+
     document.title = `${post.title} — ${BLOG_CONFIG.siteTitle}`;
     setPostOpenGraph(post);
 

@@ -39,7 +39,20 @@ const BLOG_CONFIG = {
   //  Leave as "" to show only your own posts (default).
   //  When set, hiveUsername is still used for your avatar/about box.
   // ----------------------------------------------------------
-  hiveCommunity: "",  // e.g. "hive-174578"  — leave "" for single-user mode
+  hiveCommunity: "hive-139531",  // e.g. "hive-174578"  — leave "" for single-user mode
+
+  // ----------------------------------------------------------
+  //  POST ACCESS RESTRICTION
+  //  Controls which posts can be displayed on post.html.
+  //  Prevents parameter tampering where an attacker crafts a
+  //  link to your domain showing someone else's content.
+  //
+  //  "owner"     — only show posts by hiveUsername (default for single-user mode)
+  //  "community" — only show posts belonging to hiveCommunity (default for community mode)
+  //  "any"       — allow any Hive post (not recommended)
+  //  ""          — auto-detect based on whether hiveCommunity is set
+  // ----------------------------------------------------------
+  restrictPostsTo: "",
 
   // ----------------------------------------------------------
   //  YOUR SITE
@@ -100,7 +113,7 @@ const BLOG_CONFIG = {
   //  Leave as "" to use the browser default (no favicon).
   //  Recommended size: 32x32 or 64x64 px. PNG or ICO format.
   // ----------------------------------------------------------
-  favicon: "favicon.ico",  // e.g. "favicon.png"  or  "https://yourdomain.com/icon.png"
+  favicon: "favicon.svg",  // e.g. "favicon.png"  or  "https://yourdomain.com/icon.png"
 
   // ----------------------------------------------------------
   //  COMMENT FILTER
