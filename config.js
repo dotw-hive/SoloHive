@@ -39,7 +39,7 @@ const BLOG_CONFIG = {
   //  Leave as "" to show only your own posts (default).
   //  When set, hiveUsername is still used for your avatar/about box.
   // ----------------------------------------------------------
-  hiveCommunity: "hive-139531",  // e.g. "hive-174578"  — leave "" for single-user mode
+  hiveCommunity: "",  // e.g. "hive-174578"  — leave "" for single-user mode
 
   // ----------------------------------------------------------
   //  POST ACCESS RESTRICTION
