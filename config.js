@@ -116,12 +116,20 @@ const BLOG_CONFIG = {
   favicon: "favicon.svg",  // e.g. "favicon.png"  or  "https://yourdomain.com/icon.png"
 
   // ----------------------------------------------------------
+  //  COMMENTS
+  //  Set to true to show comments on post pages, false to hide them.
+  //  When false, no comment data is fetched from the Hive API.
+  // ----------------------------------------------------------
+  showComments: false,
+
+  // ----------------------------------------------------------
   //  COMMENT FILTER
   //  Hide comments from accounts with a reputation score at or
   //  below this value. Uses the same 0–100 scale as PeakD.
   //    0  = only hide negative-reputation accounts (PeakD default)
   //   25  = hide brand-new / untrusted accounts (good spam filter)
   //   -1  = show all comments with no filtering
+  //  Only applies when showComments is true.
   // ----------------------------------------------------------
   minCommentReputation: 0,
 

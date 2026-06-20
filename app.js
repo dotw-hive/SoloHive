@@ -808,9 +808,10 @@ async function initPost() {
   const content = document.getElementById("post-content");
 
   try {
+    const showComments = BLOG_CONFIG.showComments !== false;
     const [post, allComments] = await Promise.all([
       fetchPost(author, permlink),
-      fetchCommentsRecursive(author, permlink),
+      showComments ? fetchCommentsRecursive(author, permlink) : Promise.resolve([]),
     ]);
 
     if (loading) loading.style.display = "none";
@@ -921,6 +922,7 @@ async function initPost() {
         </footer>
       </article>
 
+      ${showComments ? `
       <section class="comments">
         <h3 class="comments-title">
           ${topLevelCount} Comment${topLevelCount !== 1 ? "s" : ""}
@@ -949,7 +951,7 @@ async function initPost() {
               </div>`).join("")
           : `<p class="empty-state" style="padding:1.5rem 0">No comments yet.</p>`
         }
-      </section>
+      </section>` : ""}
     `;
 
     // Hide comment images that fail to load (dead links, 404s)
