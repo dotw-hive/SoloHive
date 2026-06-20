@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  SOLOHIVE — app.js  (v2.0)
+ *  SOLOHIVE — app.js  (v2.1)
  *  Clean rewrite consolidating all features and fixes.
  *
  *  Sections:
@@ -226,8 +226,31 @@ async function fetchPost(author, permlink) {
   return hiveCall("condenser_api.get_content", [author, permlink]);
 }
 
+// Fetch direct replies to a post or comment
 async function fetchComments(author, permlink) {
   return hiveCall("condenser_api.get_content_replies", [author, permlink]);
+}
+
+// Recursively fetch comments up to maxDepth levels deep.
+// Returns a flat array of { comment, depth } objects in threaded order
+// (each reply immediately follows its parent).
+// If a comment at maxDepth still has children, a "view conversation" link
+// will be shown rather than fetching further.
+async function fetchCommentsRecursive(author, permlink, depth = 0, maxDepth = 2) {
+  const comments = await fetchComments(author, permlink);
+  const result   = [];
+
+  for (const comment of comments) {
+    result.push({ comment, depth });
+    if (comment.children > 0 && depth < maxDepth) {
+      const replies = await fetchCommentsRecursive(
+        comment.author, comment.permlink, depth + 1, maxDepth
+      );
+      result.push(...replies);
+    }
+  }
+
+  return result;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -609,6 +632,28 @@ function initPage(isPost) {
   if (BLOG_CONFIG.htmlLang) {
     document.documentElement.lang = BLOG_CONFIG.htmlLang;
   }
+
+  // Inject comment reply styles — uses CSS variables so all themes inherit
+  // correct colors automatically with no changes needed to any theme file.
+  const replyStyles = document.createElement("style");
+  replyStyles.textContent = `
+    .comment-reply {
+      margin-left: 1.5rem;
+      border-left: 2px solid var(--border);
+      padding-left: 1rem;
+    }
+    .view-conversation {
+      display: inline-block;
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .view-conversation:hover {
+      text-decoration: underline;
+    }
+  `;
+  document.head.appendChild(replyStyles);
   const el = (id) => document.getElementById(id);
   const titleEl = el("site-title");
   if (titleEl) {
@@ -765,7 +810,7 @@ async function initPost() {
   try {
     const [post, allComments] = await Promise.all([
       fetchPost(author, permlink),
-      fetchComments(author, permlink),
+      fetchCommentsRecursive(author, permlink),
     ]);
 
     if (loading) loading.style.display = "none";
@@ -801,12 +846,16 @@ async function initPost() {
     document.title = `${post.title} — ${BLOG_CONFIG.siteTitle}`;
     setPostOpenGraph(post);
 
-    // Filter spam comments by reputation
+    // Filter spam comments by reputation.
+    // allComments is an array of { comment, depth } objects.
     const threshold   = minReputation();
     const comments    = threshold < 0
       ? allComments
-      : allComments.filter(c => decodeReputation(c.author_reputation) > threshold);
+      : allComments.filter(({ comment: c }) => decodeReputation(c.author_reputation) > threshold);
     const hiddenCount = allComments.length - comments.length;
+
+    // Top-level comment count (depth === 0) for the section heading
+    const topLevelCount = comments.filter(({ depth }) => depth === 0).length;
 
     const tags = extractTags(post);
 
@@ -874,14 +923,14 @@ async function initPost() {
 
       <section class="comments">
         <h3 class="comments-title">
-          ${comments.length} Comment${comments.length !== 1 ? "s" : ""}
+          ${topLevelCount} Comment${topLevelCount !== 1 ? "s" : ""}
           ${hiddenCount > 0
             ? `<span class="hidden-count">(${hiddenCount} hidden — low reputation)</span>`
             : ""}
         </h3>
         ${comments.length
-          ? comments.map(c => `
-              <div class="comment">
+          ? comments.map(({ comment: c, depth }) => `
+              <div class="comment ${depth > 0 ? "comment-reply" : ""}">
                 <div class="comment-author">
                   <a href="${frontendBase()}/@${c.author}" target="_blank" rel="noopener" class="comment-author-link">
                     <img src="https://images.hive.blog/u/${c.author}/avatar/small"
@@ -892,6 +941,11 @@ async function initPost() {
                   <span class="comment-time">${timeAgo(c.created)}</span>
                 </div>
                 <div class="comment-body">${renderMarkdown(sanitizeCommentBody(c.body))}</div>
+                ${c.children > 0 && depth >= 2
+                  ? `<a class="view-conversation"
+                       href="${frontendBase()}/@${author}/${permlink}#@${c.author}/${c.permlink}"
+                       target="_blank" rel="noopener">View full conversation →</a>`
+                  : ""}
               </div>`).join("")
           : `<p class="empty-state" style="padding:1.5rem 0">No comments yet.</p>`
         }
