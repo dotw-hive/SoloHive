@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  SOLOHIVE — app.js  (v2.1)
+ *  SOLOHIVE — app.js  (v2.2)
  *  Clean rewrite consolidating all features and fixes.
  *
  *  Sections:
@@ -639,14 +639,14 @@ function initPage(isPost) {
   replyStyles.textContent = `
     .comment-reply {
       margin-left: 1.5rem;
-      border-left: 2px solid var(--border);
+      border-left: 2px solid var(--color-border);
       padding-left: 1rem;
     }
     .view-conversation {
       display: inline-block;
       margin-top: 0.5rem;
       font-size: 0.8rem;
-      color: var(--accent);
+      color: var(--color-accent);
       text-decoration: none;
     }
     .view-conversation:hover {
